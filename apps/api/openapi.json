@@ -3,7 +3,7 @@
   "info": {
     "title": "any-social API",
     "version": "1.0.0",
-    "description": "A simple RESTful API similar to Twitter: users write posts and comment on them.\n\nEvery route except `POST /login` and `POST /users` needs a token from `POST /login`, sent as `Authorization: Bearer <token>`. A token is valid for 24 hours.\n\nRequest bodies are JSON (`Content-Type: application/json`). Response keys are camelCase and IDs are numbers.\n\nBesides the responses listed for each operation, any request can get:\n\n- `400` `{ \"message\": \"Malformed JSON body\" }` when the body isn't a JSON object or array, or `{ \"message\": \"Malformed URL\" }` when a URL parameter can't be decoded\n- `404` `{ \"message\": \"Not found\" }` for a path or method no route answers\n- `413` `{ \"message\": \"Request body too large\" }` for a body over 100 KiB\n- `500` `{ \"message\": \"Internal Server Error\" }`",
+    "description": "A simple RESTful API similar to Twitter: users write posts, comment on them and like them.\n\nEvery route except `POST /login` and `POST /users` needs a token from `POST /login`, sent as `Authorization: Bearer <token>`. A token is valid for 24 hours.\n\nRequest bodies are JSON (`Content-Type: application/json`). Response keys are camelCase and IDs are numbers.\n\nBesides the responses listed for each operation, any request can get:\n\n- `400` `{ \"message\": \"Malformed JSON body\" }` when the body isn't a JSON object or array, or `{ \"message\": \"Malformed URL\" }` when a URL parameter can't be decoded\n- `404` `{ \"message\": \"Not found\" }` for a path or method no route answers\n- `413` `{ \"message\": \"Request body too large\" }` for a body over 100 KiB\n- `500` `{ \"message\": \"Internal Server Error\" }`",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -15,7 +15,13 @@
       "description": "Development server (`pnpm dev`)"
     }
   ],
-  "tags": [{ "name": "Authentication" }, { "name": "Users" }, { "name": "Posts" }, { "name": "Comments" }],
+  "tags": [
+    { "name": "Authentication" },
+    { "name": "Users" },
+    { "name": "Posts" },
+    { "name": "Comments" },
+    { "name": "Likes" }
+  ],
   "security": [{ "bearerAuth": [] }],
   "paths": {
     "/login": {
@@ -395,6 +401,71 @@
           "404": { "$ref": "#/components/responses/CommentNotFound" }
         }
       }
+    },
+    "/posts/{post_id}/like": {
+      "parameters": [{ "$ref": "#/components/parameters/post_id" }],
+      "put": {
+        "tags": ["Likes"],
+        "summary": "Like a post",
+        "description": "The logged-in user likes the post. Liking a post again changes nothing.",
+        "operationId": "likePost",
+        "responses": {
+          "200": {
+            "description": "The post's like count, and whether the logged-in user likes it",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LikeSummary" } } }
+          },
+          "400": {
+            "description": "The post ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"post_id\" must be a number"], "field": "post_id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No post has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "Post not found" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Likes"],
+        "summary": "Unlike a post",
+        "description": "Removes the logged-in user's like. Unliking a post that isn't liked changes nothing.",
+        "operationId": "unlikePost",
+        "responses": {
+          "200": {
+            "description": "The post's like count, and whether the logged-in user likes it",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LikeSummary" } } }
+          },
+          "400": {
+            "description": "The post ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"post_id\" must be a number"], "field": "post_id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No post has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "Post not found" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -585,7 +656,7 @@
       },
       "PostWithOwner": {
         "type": "object",
-        "required": ["id", "text", "userId", "createdAt", "updatedAt", "owner"],
+        "required": ["id", "text", "userId", "createdAt", "updatedAt", "likeCount", "liked", "owner"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "integer" },
@@ -593,12 +664,14 @@
           "userId": { "type": "integer", "description": "The ID of the post's owner" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" },
+          "likeCount": { "type": "integer", "description": "How many users like the post" },
+          "liked": { "type": "boolean", "description": "Whether the logged-in user likes the post" },
           "owner": { "$ref": "#/components/schemas/User" }
         }
       },
       "PostWithOwnerAndComments": {
         "type": "object",
-        "required": ["id", "text", "userId", "createdAt", "updatedAt", "owner", "comments"],
+        "required": ["id", "text", "userId", "createdAt", "updatedAt", "likeCount", "liked", "owner", "comments"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "integer" },
@@ -606,6 +679,8 @@
           "userId": { "type": "integer", "description": "The ID of the post's owner" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" },
+          "likeCount": { "type": "integer", "description": "How many users like the post" },
+          "liked": { "type": "boolean", "description": "Whether the logged-in user likes the post" },
           "owner": { "$ref": "#/components/schemas/User" },
           "comments": {
             "type": "array",
@@ -613,6 +688,16 @@
             "items": { "$ref": "#/components/schemas/Comment" }
           }
         }
+      },
+      "LikeSummary": {
+        "type": "object",
+        "required": ["likeCount", "liked"],
+        "additionalProperties": false,
+        "properties": {
+          "likeCount": { "type": "integer", "description": "How many users like the post" },
+          "liked": { "type": "boolean", "description": "Whether the logged-in user likes the post" }
+        },
+        "example": { "likeCount": 3, "liked": true }
       },
       "Comment": {
         "type": "object",
