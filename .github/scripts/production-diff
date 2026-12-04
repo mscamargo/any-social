@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Prints how many lines of production code (added + deleted) HEAD changes
+# compared to BASE. Tests, lockfiles, docs and the OpenAPI spec don't count.
+# Usage: .github/scripts/production-diff [BASE] [HEAD]
+set -euo pipefail
+
+git diff --numstat "${1:-origin/master}...${2:-HEAD}" -- ':/' \
+  ':(top,exclude,glob)**/__tests__/**' \
+  ':(top,exclude,glob)**/*.test.*' \
+  ':(top,exclude,glob)**/*.spec.*' \
+  ':(top,exclude,glob)**/pnpm-lock.yaml' \
+  ':(top,exclude,glob)**/skills-lock.json' \
+  ':(top,exclude,glob)**/*.md' \
+  ':(top,exclude,glob)**/openapi.json' |
+  awk '{ total += $1 + $2 } END { print total + 0 }'
