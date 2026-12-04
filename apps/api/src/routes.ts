@@ -6,12 +6,14 @@ import UserValidator from './validators/UserValidator.ts'
 import PostValidator from './validators/PostValidator.ts'
 import CommentValidator from './validators/CommentValidator.ts'
 import LikeValidator from './validators/LikeValidator.ts'
+import FollowValidator from './validators/FollowValidator.ts'
 
 import AuthenticationController from './controllers/AuthenticationController.ts'
 import UserController from './controllers/UserController.ts'
 import PostController from './controllers/PostController.ts'
 import CommentController from './controllers/CommentController.ts'
 import LikeController from './controllers/LikeController.ts'
+import FollowController from './controllers/FollowController.ts'
 
 const routes = new Router()
 
@@ -31,6 +33,10 @@ routes.get('/users', UserController.index)
 routes.get('/users/:id', UserController.show)
 routes.put('/users/:id', UserValidator.update(), UserController.update)
 routes.delete('/users/:id', UserValidator.delete(), UserController.destroy)
+
+// Follows
+routes.put('/users/:id/follow', FollowValidator.user(), FollowController.store)
+routes.delete('/users/:id/follow', FollowValidator.user(), FollowController.destroy)
 
 // Posts
 routes.get('/posts', PostController.index)
