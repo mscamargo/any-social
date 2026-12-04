@@ -47,3 +47,22 @@ jobs:
       - run: pnpm exec biome ci
 
       - run: pnpm turbo run typecheck test
+
+  # Keeps the PRs of the build loop (build-loop.yml) small.
+  loop-pr-size:
+    if: startsWith(github.head_ref, 'loop/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Uses the base branch's script, so a PR can't change how it's measured.
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git show "$BASE:.github/scripts/production-diff" > "$RUNNER_TEMP/production-diff"
+          lines=$(bash "$RUNNER_TEMP/production-diff" "$BASE" "$HEAD")
+          echo "$lines lines of production code changed (limit: 1000)"
+          [ "$lines" -le 1000 ]
