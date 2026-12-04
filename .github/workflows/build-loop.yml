@@ -1,5 +1,5 @@
-# Every hour, Claude takes the next small step towards a full Twitter/X clone
-# and opens a PR for it. PRs are reviewed and merged by hand, one at a time.
+# After every merge, Claude takes the next small step towards a full Twitter/X
+# clone and opens a PR for it. PRs are reviewed and merged by hand, one at a time.
 #
 # Stop:       gh workflow disable build-loop.yml
 # Resume:     gh workflow enable build-loop.yml
@@ -7,12 +7,13 @@
 name: Build loop
 
 on:
+  workflow_run:
+    workflows: [Loop trigger]
+    types: [completed]
+  # Picks up unfinished drafts and failed checks. GitHub may skip these runs.
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
-
-concurrency:
-  group: build-loop
 
 permissions:
   contents: read
@@ -23,11 +24,15 @@ permissions:
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.actor.login == github.repository_owner)
+    concurrency: build-loop
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      # Decides whether there's anything to do, so an hour spent waiting for a
-      # review doesn't start Claude.
+      # Decides whether there's anything to do, so a run that finds a PR
+      # waiting for review doesn't start Claude.
       - name: Choose the task
         id: choose
         env:
@@ -135,7 +140,7 @@ jobs:
           additional_permissions: |
             actions: read
           prompt: |
-            The goal of this repository is a fully functional, modern Twitter/X clone. You run every hour, and each run takes one small step towards it.
+            The goal of this repository is a fully functional, modern Twitter/X clone. Each run takes one small step towards it.
 
             <task>
             ${{ steps.choose.outputs.task }}

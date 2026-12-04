@@ -1,0 +1,21 @@
+# Starts the build loop (build-loop.yml) after a merge, or when the maintainer
+# reviews one of its PRs. It's a separate workflow because the Claude action
+# doesn't support push events, and restricts runs on PRs opened by bots.
+name: Loop trigger
+
+on:
+  push:
+    branches: [master]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  trigger:
+    if: >-
+      github.event_name == 'push' ||
+      (startsWith(github.event.pull_request.head.ref, 'loop/') && github.event.review.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'The build loop starts when this workflow succeeds.'
