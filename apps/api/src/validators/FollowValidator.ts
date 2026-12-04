@@ -1,7 +1,7 @@
 import validate from '../utils/validate.ts'
 
 class FollowValidator {
-  // Following and unfollowing only take the user's ID
+  // Following, unfollowing and listing follows only take the user's ID
   user() {
     return validate({
       params: {

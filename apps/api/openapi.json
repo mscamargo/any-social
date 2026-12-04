@@ -266,6 +266,86 @@
         }
       }
     },
+    "/users/{id}/followers": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Follows"],
+        "summary": "List a user's followers",
+        "description": "Returns the users who follow the user, most recent follow first, one page at a time. Each says whether the logged-in user follows them.",
+        "operationId": "listFollowers",
+        "parameters": [{ "$ref": "#/components/parameters/limit" }, { "$ref": "#/components/parameters/cursor" }],
+        "responses": {
+          "200": {
+            "description": "The user's followers",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/UserWithFollowing" } }
+              }
+            }
+          },
+          "400": {
+            "description": "The user ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"id\" must be a number"], "field": "id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No user has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "User not found" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/following": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Follows"],
+        "summary": "List the users a user follows",
+        "description": "Returns the users the user follows, most recent follow first, one page at a time. Each says whether the logged-in user follows them.",
+        "operationId": "listFollowing",
+        "parameters": [{ "$ref": "#/components/parameters/limit" }, { "$ref": "#/components/parameters/cursor" }],
+        "responses": {
+          "200": {
+            "description": "The users the user follows",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/UserWithFollowing" } }
+              }
+            }
+          },
+          "400": {
+            "description": "The user ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"id\" must be a number"], "field": "id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No user has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "User not found" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/users/{id}/posts": {
       "parameters": [{ "$ref": "#/components/parameters/id" }],
       "get": {
@@ -628,7 +708,7 @@
       "limit": {
         "name": "limit",
         "in": "query",
-        "description": "How many posts the page holds, from 1 to 100. Defaults to 20",
+        "description": "How many items the page holds, from 1 to 100. Defaults to 20",
         "schema": { "type": "integer" }
       },
       "cursor": {
@@ -794,6 +874,29 @@
           "title": "Developer",
           "createdAt": "2026-11-07T12:00:00.000Z",
           "updatedAt": "2026-11-07T12:00:00.000Z"
+        }
+      },
+      "UserWithFollowing": {
+        "type": "object",
+        "required": ["id", "username", "email", "title", "createdAt", "updatedAt", "following"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "integer" },
+          "username": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "title": { "type": ["string", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "following": { "type": "boolean", "description": "Whether the logged-in user follows this user" }
+        },
+        "example": {
+          "id": 1,
+          "username": "jane",
+          "email": "jane@email.com",
+          "title": "Developer",
+          "createdAt": "2026-11-07T12:00:00.000Z",
+          "updatedAt": "2026-11-07T12:00:00.000Z",
+          "following": true
         }
       },
       "UserProfile": {
