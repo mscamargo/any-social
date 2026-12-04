@@ -1,5 +1,5 @@
 # any-social
-Simple RESTful API similar to Twitter: users write posts, comment on them and like them
+Simple RESTful API similar to Twitter: users write posts, comment on them, like them and follow each other
 
 ## Repository layout
 This is a monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces) and [Turborepo](https://turborepo.com/):
@@ -63,9 +63,10 @@ The tests keep the spec honest: `apps/api/__tests__/integration/openapi.test.ts`
 ### Response format
 All JSON response keys are camelCase:
 
-- User: `id`, `username`, `email`, `title`, `createdAt`, `updatedAt` (`POST /login` adds `token`)
+- User: `id`, `username`, `email`, `title`, `createdAt`, `updatedAt` (`POST /login` adds `token`; `GET /users/:id` adds `followerCount`, `followingCount` and `following`)
 - Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts` adds `likeCount`, `liked` and `owner`; `GET /posts/:id` adds `likeCount`, `liked`, `owner` and `comments`)
 - Like summary (`PUT` and `DELETE /posts/:post_id/like`): `likeCount`, the number of users who like the post, and `liked`, whether the logged-in user does
+- Follow summary (`PUT` and `DELETE /users/:id/follow`): `followerCount`, the number of users who follow the user, `followingCount`, the number of users they follow, and `following`, whether the logged-in user follows them. Users can't follow themselves (`403`)
 - Comment: `id`, `text`, `postId`, `userId`, `createdAt`, `updatedAt` (`GET /posts/:post_id/comments` adds `owner`)
 
 IDs are always numbers. URL parameters such as `:post_id` are unchanged.

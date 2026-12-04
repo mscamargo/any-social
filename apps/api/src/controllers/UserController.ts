@@ -1,4 +1,5 @@
 import UserRepository from '../repositories/UserRepository.ts'
+import FollowRepository from '../repositories/FollowRepository.ts'
 import * as UserSerializer from '../serializers/UserSerializer.ts'
 import UserNotFoundError from '../exceptions/UserNotFoundError.ts'
 import ForbiddenError from '../exceptions/ForbiddenError.ts'
@@ -18,14 +19,16 @@ class UserController {
     return response.status(201).json(UserSerializer.serialize(user))
   }
 
-  async show({ params }: AuthenticatedRequest, response: Response) {
+  async show({ params, auth }: AuthenticatedRequest, response: Response) {
     const user = await UserRepository.findById(Number(params.id))
 
     if (!user) {
       throw new UserNotFoundError()
     }
 
-    return response.json(UserSerializer.serialize(user))
+    const follows = await FollowRepository.summarize(user.id, auth.user.id)
+
+    return response.json({ ...UserSerializer.serialize(user), ...follows })
   }
 
   async update({ params, body, auth }: AuthenticatedRequest<UpdateUserBody>, response: Response) {

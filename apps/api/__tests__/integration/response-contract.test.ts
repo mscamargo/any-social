@@ -127,7 +127,12 @@ describe('Response contract', () => {
 
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('GET', '/users/{id}', response)
-      assert.deepStrictEqual(typed(response.body), userShape(user))
+      assert.deepStrictEqual(typed(response.body), {
+        ...userShape(user),
+        followerCount: 0,
+        followingCount: 0,
+        following: false
+      })
     })
 
     it('PUT /users/:id', async () => {
@@ -232,6 +237,29 @@ describe('Response contract', () => {
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('DELETE', '/posts/{post_id}/like', response)
       assert.deepStrictEqual(response.body, { likeCount: 0, liked: false })
+    })
+  })
+  describe('follows', () => {
+    let other: User
+
+    beforeEach(async () => {
+      other = await createUser()
+    })
+
+    it('PUT /users/:id/follow', async () => {
+      const response = await send('PUT', `/users/${other.id}/follow`)
+
+      assert.strictEqual(response.status, 200)
+      assertMatchesSpec('PUT', '/users/{id}/follow', response)
+      assert.deepStrictEqual(response.body, { followerCount: 1, followingCount: 0, following: true })
+    })
+
+    it('DELETE /users/:id/follow', async () => {
+      const response = await send('DELETE', `/users/${other.id}/follow`)
+
+      assert.strictEqual(response.status, 200)
+      assertMatchesSpec('DELETE', '/users/{id}/follow', response)
+      assert.deepStrictEqual(response.body, { followerCount: 0, followingCount: 0, following: false })
     })
   })
 })

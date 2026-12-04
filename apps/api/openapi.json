@@ -3,7 +3,7 @@
   "info": {
     "title": "any-social API",
     "version": "1.0.0",
-    "description": "A simple RESTful API similar to Twitter: users write posts, comment on them and like them.\n\nEvery route except `POST /login` and `POST /users` needs a token from `POST /login`, sent as `Authorization: Bearer <token>`. A token is valid for 24 hours.\n\nRequest bodies are JSON (`Content-Type: application/json`). Response keys are camelCase and IDs are numbers.\n\nBesides the responses listed for each operation, any request can get:\n\n- `400` `{ \"message\": \"Malformed JSON body\" }` when the body isn't a JSON object or array, or `{ \"message\": \"Malformed URL\" }` when a URL parameter can't be decoded\n- `404` `{ \"message\": \"Not found\" }` for a path or method no route answers\n- `413` `{ \"message\": \"Request body too large\" }` for a body over 100 KiB\n- `500` `{ \"message\": \"Internal Server Error\" }`",
+    "description": "A simple RESTful API similar to Twitter: users write posts, comment on them, like them and follow each other.\n\nEvery route except `POST /login` and `POST /users` needs a token from `POST /login`, sent as `Authorization: Bearer <token>`. A token is valid for 24 hours.\n\nRequest bodies are JSON (`Content-Type: application/json`). Response keys are camelCase and IDs are numbers.\n\nBesides the responses listed for each operation, any request can get:\n\n- `400` `{ \"message\": \"Malformed JSON body\" }` when the body isn't a JSON object or array, or `{ \"message\": \"Malformed URL\" }` when a URL parameter can't be decoded\n- `404` `{ \"message\": \"Not found\" }` for a path or method no route answers\n- `413` `{ \"message\": \"Request body too large\" }` for a body over 100 KiB\n- `500` `{ \"message\": \"Internal Server Error\" }`",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -20,7 +20,8 @@
     { "name": "Users" },
     { "name": "Posts" },
     { "name": "Comments" },
-    { "name": "Likes" }
+    { "name": "Likes" },
+    { "name": "Follows" }
   ],
   "security": [{ "bearerAuth": [] }],
   "paths": {
@@ -124,10 +125,10 @@
         "operationId": "getUser",
         "responses": {
           "200": {
-            "description": "The user",
+            "description": "The user, with their follower and following counts",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/User" }
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
               }
             }
           },
@@ -187,6 +188,80 @@
           "400": { "$ref": "#/components/responses/InvalidId" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/users/{id}/follow": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "put": {
+        "tags": ["Follows"],
+        "summary": "Follow a user",
+        "description": "The logged-in user follows the user. Following a user again changes nothing.",
+        "operationId": "followUser",
+        "responses": {
+          "200": {
+            "description": "The user's follower and following counts, and whether the logged-in user follows them",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FollowSummary" } } }
+          },
+          "400": {
+            "description": "The user ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"id\" must be a number"], "field": "id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": {
+            "description": "Users can't follow themselves",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "You cannot follow yourself" }
+              }
+            }
+          },
+          "404": {
+            "description": "No user has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "User not found" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Follows"],
+        "summary": "Unfollow a user",
+        "description": "The logged-in user stops following the user. Unfollowing a user who isn't followed changes nothing.",
+        "operationId": "unfollowUser",
+        "responses": {
+          "200": {
+            "description": "The user's follower and following counts, and whether the logged-in user follows them",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FollowSummary" } } }
+          },
+          "400": {
+            "description": "The user ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"id\" must be a number"], "field": "id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No user has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "User not found" }
+              }
+            }
+          }
         }
       }
     },
@@ -619,6 +694,43 @@
           "createdAt": "2026-11-07T12:00:00.000Z",
           "updatedAt": "2026-11-07T12:00:00.000Z"
         }
+      },
+      "UserProfile": {
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "email",
+          "title",
+          "createdAt",
+          "updatedAt",
+          "followerCount",
+          "followingCount",
+          "following"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "integer" },
+          "username": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "title": { "type": ["string", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "followerCount": { "type": "integer", "description": "How many users follow the user" },
+          "followingCount": { "type": "integer", "description": "How many users the user follows" },
+          "following": { "type": "boolean", "description": "Whether the logged-in user follows the user" }
+        }
+      },
+      "FollowSummary": {
+        "type": "object",
+        "required": ["followerCount", "followingCount", "following"],
+        "additionalProperties": false,
+        "properties": {
+          "followerCount": { "type": "integer", "description": "How many users follow the user" },
+          "followingCount": { "type": "integer", "description": "How many users the user follows" },
+          "following": { "type": "boolean", "description": "Whether the logged-in user follows the user" }
+        },
+        "example": { "followerCount": 12, "followingCount": 5, "following": true }
       },
       "Session": {
         "description": "The user, with a token for the other routes",
