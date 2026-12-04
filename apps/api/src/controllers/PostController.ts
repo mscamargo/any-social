@@ -36,16 +36,33 @@ class PostController {
     return PostController.respond(await PostRepository.byUser(user.id, page), page, request, response)
   }
 
+  // The posts one user likes, most recent like first, for their profile
+  async likedByUser(request: AuthenticatedRequest, response: Response) {
+    const page = parsePage(request)
+    const user = await UserRepository.findById(Number(request.params.id))
+
+    if (!user) {
+      throw new UserNotFoundError()
+    }
+
+    return PostController.respond(await PostRepository.likedBy(user.id, page), page, request, response, post => ({
+      createdAt: post.likedAt,
+      id: post.id
+    }))
+  }
+
   // Answers with one page of posts, each with its like count, whether the
-  // logged-in user likes it and its comment count
-  private static async respond(
-    rows: PostWithRelations[],
+  // logged-in user likes it and its comment count. cursorOf gives the time
+  // and ID the list is ordered by (see paginate()).
+  private static async respond<T extends PostWithRelations>(
+    rows: T[],
     page: Page,
     request: AuthenticatedRequest,
-    response: Response
+    response: Response,
+    cursorOf?: (post: T) => { createdAt: Date; id: number }
   ) {
     const viewerId = request.auth.user.id
-    const posts = paginate(rows, page, request, response)
+    const posts = paginate(rows, page, request, response, cursorOf)
     const ids = posts.map(({ id }) => id)
     const [likes, commentCounts] = await Promise.all([
       LikeRepository.summarize(ids, viewerId),

@@ -43,6 +43,9 @@ routes.get('/users/:id/following', FollowValidator.user(), FollowController.foll
 // A user's posts
 routes.get('/users/:id/posts', UserValidator.posts(), PostController.byUser)
 
+// The posts a user likes
+routes.get('/users/:id/likes', UserValidator.posts(), PostController.likedByUser)
+
 // Posts
 routes.get('/posts', PostController.index)
 routes.post('/posts', PostValidator.store(), PostController.store)

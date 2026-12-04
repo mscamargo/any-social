@@ -6,6 +6,7 @@ import truncateTables from '../utils/truncate-tables.ts'
 import { createUser, createPost, createComment } from '../utils/factories.ts'
 import { assertMatchesSpec } from '../utils/openapi.ts'
 import * as jwt from '../../src/utils/jwt.ts'
+import LikeRepository from '../../src/repositories/LikeRepository.ts'
 import type { User } from '../../src/repositories/UserRepository.ts'
 import type { Post } from '../../src/repositories/PostRepository.ts'
 import type { Comment } from '../../src/repositories/CommentRepository.ts'
@@ -162,6 +163,18 @@ describe('Response contract', () => {
       assertMatchesSpec('GET', '/users/{id}/posts', response)
       assert.deepStrictEqual(typed(response.body), [
         postShape(post, { likeCount: 0, liked: false, commentCount: 1, owner: userShape(user) })
+      ])
+    })
+
+    it('GET /users/:id/likes', async () => {
+      await LikeRepository.like(post.id, user.id)
+
+      const response = await send('GET', `/users/${user.id}/likes`)
+
+      assert.strictEqual(response.status, 200)
+      assertMatchesSpec('GET', '/users/{id}/likes', response)
+      assert.deepStrictEqual(typed(response.body), [
+        postShape(post, { likeCount: 1, liked: true, commentCount: 1, owner: userShape(user) })
       ])
     })
 

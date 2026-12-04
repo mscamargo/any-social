@@ -389,6 +389,49 @@
         }
       }
     },
+    "/users/{id}/likes": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Posts"],
+        "summary": "List the posts a user likes",
+        "description": "Returns the posts the user likes, with their owner, most recent like first, one page at a time.",
+        "operationId": "listUserLikes",
+        "parameters": [{ "$ref": "#/components/parameters/limit" }, { "$ref": "#/components/parameters/cursor" }],
+        "responses": {
+          "200": {
+            "description": "The posts the user likes",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/PostWithOwner" }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The user ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"id\" must be a number"], "field": "id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No user has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "User not found" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts": {
       "get": {
         "tags": ["Posts"],
