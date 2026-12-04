@@ -2,6 +2,8 @@ import PostRepository, { type PostWithRelations } from '../repositories/PostRepo
 import LikeRepository from '../repositories/LikeRepository.ts'
 import * as PostSerializer from '../serializers/PostSerializer.ts'
 import NotFoundError from '../exceptions/NotFoundError.ts'
+import UserNotFoundError from '../exceptions/UserNotFoundError.ts'
+import UserRepository from '../repositories/UserRepository.ts'
 import ForbiddenError from '../exceptions/ForbiddenError.ts'
 import type { AuthenticatedRequest, Response } from '../utils/router.ts'
 import type { PostBody } from '../validators/PostValidator.ts'
@@ -14,6 +16,17 @@ class PostController {
   // The posts of the logged-in user and of the users they follow
   async timeline({ auth }: AuthenticatedRequest, response: Response) {
     return PostController.withLikes(await PostRepository.timeline(auth.user.id), auth.user.id, response)
+  }
+
+  // The posts of one user, for their profile
+  async byUser({ params, auth }: AuthenticatedRequest, response: Response) {
+    const user = await UserRepository.findById(Number(params.id))
+
+    if (!user) {
+      throw new UserNotFoundError()
+    }
+
+    return PostController.withLikes(await PostRepository.byUser(user.id), auth.user.id, response)
   }
 
   private static async withLikes(posts: PostWithRelations[], viewerId: number, response: Response) {

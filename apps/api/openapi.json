@@ -266,6 +266,47 @@
         }
       }
     },
+    "/users/{id}/posts": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Posts"],
+        "summary": "List a user's posts",
+        "description": "Returns the posts of the user, with their owner, newest first.",
+        "operationId": "listUserPosts",
+        "responses": {
+          "200": {
+            "description": "The user's posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/PostWithOwner" }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The user ID isn't a number",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+                "example": { "errors": [{ "messages": ["\"id\" must be a number"], "field": "id" }] }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": {
+            "description": "No user has this ID",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "User not found" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts": {
       "get": {
         "tags": ["Posts"],

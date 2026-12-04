@@ -62,6 +62,15 @@ class PostRepository {
     return this.withOwners(rows)
   }
 
+  // The posts of userId, newest first, with their owner.
+  async byUser(userId: number) {
+    const rows = db
+      .prepare('SELECT * FROM posts WHERE user_id = ? ORDER BY created_at DESC, id DESC')
+      .all(userId) as PostRow[]
+
+    return this.withOwners(rows)
+  }
+
   private async withOwners(rows: PostRow[]) {
     const posts = rows.map(toPost)
     const owners = await UserRepository.findByIds([...new Set(posts.map(({ userId }) => userId))])

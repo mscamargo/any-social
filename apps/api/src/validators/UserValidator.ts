@@ -30,6 +30,15 @@ class UserValidator {
     })
   }
 
+  // Listing a user's posts only takes the user's ID
+  posts() {
+    return validate({
+      params: {
+        id: { type: 'number', required: true }
+      }
+    })
+  }
+
   delete() {
     return validate({
       params: {
