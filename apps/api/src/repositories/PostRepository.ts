@@ -2,6 +2,7 @@ import db from '../database/connection.ts'
 import timestamp from '../database/timestamp.ts'
 import UserRepository, { type User } from './UserRepository.ts'
 import CommentRepository, { type Comment } from './CommentRepository.ts'
+import type { Page } from '../utils/pagination.ts'
 
 // A row of the posts table, as node:sqlite returns it
 type PostRow = { id: number; text: string; user_id: number; created_at: string; updated_at: string }
@@ -42,31 +43,46 @@ class PostRepository {
     return { ...post, owner, comments }
   }
 
-  // Newest first. Each post comes with its owner, loaded in one extra query.
-  async list() {
-    return this.withOwners(db.prepare('SELECT * FROM posts ORDER BY created_at DESC').all() as PostRow[])
+  // Newest first, one page at a time. Each post comes with its owner, loaded
+  // in one extra query.
+  async list(page: Page) {
+    return this.pageWithOwners('', {}, page)
   }
 
   // The posts of userId and of the users it follows, newest first, with
   // their owners.
-  async timeline(userId: number) {
-    const rows = db
-      .prepare(
-        `SELECT * FROM posts
-         WHERE user_id = :user
-            OR user_id IN (SELECT followee_id FROM follows WHERE follower_id = :user)
-         ORDER BY created_at DESC, id DESC`
-      )
-      .all({ user: userId }) as PostRow[]
-
-    return this.withOwners(rows)
+  async timeline(userId: number, page: Page) {
+    return this.pageWithOwners(
+      '(user_id = :user OR user_id IN (SELECT followee_id FROM follows WHERE follower_id = :user))',
+      { user: userId },
+      page
+    )
   }
 
   // The posts of userId, newest first, with their owner.
-  async byUser(userId: number) {
+  async byUser(userId: number, page: Page) {
+    return this.pageWithOwners('user_id = :user', { user: userId }, page)
+  }
+
+  // The posts matching where, newest first, that come after page.after. It
+  // returns one post more than the page holds, so the caller can tell whether
+  // there's a next page (see paginate()).
+  private async pageWithOwners(where: string, params: Record<string, number | string>, page: Page) {
+    const conditions = where ? [where] : []
+
+    if (page.after) {
+      conditions.push('(created_at < :createdAt OR (created_at = :createdAt AND id < :id))')
+      params = { ...params, createdAt: page.after.createdAt, id: page.after.id }
+    }
+
     const rows = db
-      .prepare('SELECT * FROM posts WHERE user_id = ? ORDER BY created_at DESC, id DESC')
-      .all(userId) as PostRow[]
+      .prepare(
+        `SELECT * FROM posts
+         ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+         ORDER BY created_at DESC, id DESC
+         LIMIT :limit`
+      )
+      .all({ ...params, limit: page.limit + 1 }) as PostRow[]
 
     return this.withOwners(rows)
   }

@@ -4,6 +4,8 @@ const ALLOWED_METHODS = 'GET,HEAD,PUT,PATCH,POST,DELETE'
 
 const cors: Handler = (request, response, next) => {
   response.setHeader('Access-Control-Allow-Origin', '*')
+  // Paginated lists point at their next page in the Link header
+  response.setHeader('Access-Control-Expose-Headers', 'Link')
 
   if (request.method !== 'OPTIONS') {
     return next()
