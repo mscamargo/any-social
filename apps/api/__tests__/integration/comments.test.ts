@@ -250,4 +250,27 @@ describe('Comments Resource', () => {
       assert.deepStrictEqual(response.body, { message: 'Resource not found' })
     })
   })
+
+  describe('comment count', () => {
+    it('should show how many comments each post has', async () => {
+      const user = await createUser()
+      const commented = await createPost({ userId: user.id, createdAt: new Date('2026-01-02') })
+      const uncommented = await createPost({ userId: user.id, createdAt: new Date('2026-01-01') })
+      await createMany(createComment, 2, { postId: commented.id, userId: user.id })
+
+      const token = jwt.generate(user)
+
+      for (const path of ['/posts', '/timeline', `/users/${user.id}/posts`]) {
+        const response = await request('GET', path, { token })
+
+        assert.partialDeepStrictEqual(response.body, [
+          { id: commented.id, commentCount: 2 },
+          { id: uncommented.id, commentCount: 0 }
+        ])
+      }
+
+      const show = await request('GET', `/posts/${commented.id}`, { token })
+      assert.partialDeepStrictEqual(show.body, { id: commented.id, commentCount: 2 })
+    })
+  })
 })

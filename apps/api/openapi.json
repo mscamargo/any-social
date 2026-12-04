@@ -869,7 +869,7 @@
       },
       "PostWithOwner": {
         "type": "object",
-        "required": ["id", "text", "userId", "createdAt", "updatedAt", "likeCount", "liked", "owner"],
+        "required": ["id", "text", "userId", "createdAt", "updatedAt", "likeCount", "liked", "commentCount", "owner"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "integer" },
@@ -879,12 +879,24 @@
           "updatedAt": { "type": "string", "format": "date-time" },
           "likeCount": { "type": "integer", "description": "How many users like the post" },
           "liked": { "type": "boolean", "description": "Whether the logged-in user likes the post" },
+          "commentCount": { "type": "integer", "description": "How many comments the post has" },
           "owner": { "$ref": "#/components/schemas/User" }
         }
       },
       "PostWithOwnerAndComments": {
         "type": "object",
-        "required": ["id", "text", "userId", "createdAt", "updatedAt", "likeCount", "liked", "owner", "comments"],
+        "required": [
+          "id",
+          "text",
+          "userId",
+          "createdAt",
+          "updatedAt",
+          "likeCount",
+          "liked",
+          "commentCount",
+          "owner",
+          "comments"
+        ],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "integer" },
@@ -894,6 +906,7 @@
           "updatedAt": { "type": "string", "format": "date-time" },
           "likeCount": { "type": "integer", "description": "How many users like the post" },
           "liked": { "type": "boolean", "description": "Whether the logged-in user likes the post" },
+          "commentCount": { "type": "integer", "description": "How many comments the post has" },
           "owner": { "$ref": "#/components/schemas/User" },
           "comments": {
             "type": "array",
