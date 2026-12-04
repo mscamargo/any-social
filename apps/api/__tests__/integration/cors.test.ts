@@ -13,6 +13,14 @@ describe('CORS', () => {
     assert.strictEqual(response.headers.get('access-control-allow-methods'), null)
   })
 
+  it('should let browsers read the Link header of paginated lists', async () => {
+    const response = await request('GET', '/posts', {
+      headers: { Origin: 'https://example.com' }
+    })
+
+    assert.strictEqual(response.headers.get('access-control-expose-headers'), 'Link')
+  })
+
   it('should answer preflight requests', async () => {
     const response = await request('OPTIONS', '/posts', {
       headers: {

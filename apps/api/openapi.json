@@ -205,7 +205,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FollowSummary" } } }
           },
           "400": {
-            "description": "The user ID isn't a number",
+            "description": "The user ID isn't a number, `limit` isn't a whole number from 1 to 100, or `cursor` is invalid",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ValidationErrors" },
@@ -271,11 +271,13 @@
       "get": {
         "tags": ["Posts"],
         "summary": "List a user's posts",
-        "description": "Returns the posts of the user, with their owner, newest first.",
+        "description": "Returns the posts of the user, with their owner, newest first, one page at a time.",
         "operationId": "listUserPosts",
+        "parameters": [{ "$ref": "#/components/parameters/limit" }, { "$ref": "#/components/parameters/cursor" }],
         "responses": {
           "200": {
             "description": "The user's posts",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
             "content": {
               "application/json": {
                 "schema": {
@@ -311,11 +313,13 @@
       "get": {
         "tags": ["Posts"],
         "summary": "List posts",
-        "description": "Returns every post with its owner, newest first.",
+        "description": "Returns the posts with its owner, newest first, one page at a time.",
         "operationId": "listPosts",
+        "parameters": [{ "$ref": "#/components/parameters/limit" }, { "$ref": "#/components/parameters/cursor" }],
         "responses": {
           "200": {
             "description": "The posts",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
             "content": {
               "application/json": {
                 "schema": {
@@ -325,6 +329,7 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/InvalidPage" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       },
@@ -359,11 +364,13 @@
       "get": {
         "tags": ["Timeline"],
         "summary": "Get the home timeline",
-        "description": "Returns the posts of the logged-in user and of the users they follow, with their owners, newest first.",
+        "description": "Returns the posts of the logged-in user and of the users they follow, with their owners, newest first, one page at a time.",
         "operationId": "getTimeline",
+        "parameters": [{ "$ref": "#/components/parameters/limit" }, { "$ref": "#/components/parameters/cursor" }],
         "responses": {
           "200": {
             "description": "The posts",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
             "content": {
               "application/json": {
                 "schema": {
@@ -373,6 +380,7 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/InvalidPage" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       }
@@ -617,6 +625,18 @@
       }
     },
     "parameters": {
+      "limit": {
+        "name": "limit",
+        "in": "query",
+        "description": "How many posts the page holds, from 1 to 100. Defaults to 20",
+        "schema": { "type": "integer" }
+      },
+      "cursor": {
+        "name": "cursor",
+        "in": "query",
+        "description": "Where the page starts. Leave it out for the first page: the `Link` header of each page gives the URL of the next one",
+        "schema": { "type": "string" }
+      },
       "id": {
         "name": "id",
         "in": "path",
@@ -632,7 +652,24 @@
         "schema": { "type": "integer" }
       }
     },
+    "headers": {
+      "Link": {
+        "description": "The URL of the next page, e.g. `</posts?limit=20&cursor=WyIyMDI2LTAxLTAxIDAwOjAwOjAwLjAwMCArMDA6MDAiLDQyXQ>; rel=\"next\"`. Left out on the last page",
+        "schema": { "type": "string" }
+      }
+    },
     "responses": {
+      "InvalidPage": {
+        "description": "`limit` isn't a whole number from 1 to 100, or `cursor` is invalid",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ValidationErrors" },
+            "example": {
+              "errors": [{ "messages": ["\"limit\" must be a whole number from 1 to 100"], "field": "limit" }]
+            }
+          }
+        }
+      },
       "Unauthorized": {
         "description": "The token is missing (`Token not provided`), invalid or expired (`Invalid or expired token`), or its user no longer exists (`Invalid credentials`)",
         "content": {

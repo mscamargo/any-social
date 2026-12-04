@@ -7,29 +7,44 @@ import UserRepository from '../repositories/UserRepository.ts'
 import ForbiddenError from '../exceptions/ForbiddenError.ts'
 import type { AuthenticatedRequest, Response } from '../utils/router.ts'
 import type { PostBody } from '../validators/PostValidator.ts'
+import { parsePage, paginate, type Page } from '../utils/pagination.ts'
 
 class PostController {
-  async index({ auth }: AuthenticatedRequest, response: Response) {
-    return PostController.withLikes(await PostRepository.list(), auth.user.id, response)
+  async index(request: AuthenticatedRequest, response: Response) {
+    const page = parsePage(request)
+
+    return PostController.respond(await PostRepository.list(page), page, request, response)
   }
 
   // The posts of the logged-in user and of the users they follow
-  async timeline({ auth }: AuthenticatedRequest, response: Response) {
-    return PostController.withLikes(await PostRepository.timeline(auth.user.id), auth.user.id, response)
+  async timeline(request: AuthenticatedRequest, response: Response) {
+    const page = parsePage(request)
+
+    return PostController.respond(await PostRepository.timeline(request.auth.user.id, page), page, request, response)
   }
 
   // The posts of one user, for their profile
-  async byUser({ params, auth }: AuthenticatedRequest, response: Response) {
-    const user = await UserRepository.findById(Number(params.id))
+  async byUser(request: AuthenticatedRequest, response: Response) {
+    const page = parsePage(request)
+    const user = await UserRepository.findById(Number(request.params.id))
 
     if (!user) {
       throw new UserNotFoundError()
     }
 
-    return PostController.withLikes(await PostRepository.byUser(user.id), auth.user.id, response)
+    return PostController.respond(await PostRepository.byUser(user.id, page), page, request, response)
   }
 
-  private static async withLikes(posts: PostWithRelations[], viewerId: number, response: Response) {
+  // Answers with one page of posts, each with its like count and whether the
+  // logged-in user likes it
+  private static async respond(
+    rows: PostWithRelations[],
+    page: Page,
+    request: AuthenticatedRequest,
+    response: Response
+  ) {
+    const viewerId = request.auth.user.id
+    const posts = paginate(rows, page, request, response)
     const likes = await LikeRepository.summarize(
       posts.map(({ id }) => id),
       viewerId
