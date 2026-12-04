@@ -30,7 +30,7 @@ class UserValidator {
     })
   }
 
-  // Listing a user's posts only takes the user's ID
+  // Listing a user's posts, or the posts they like, only takes the user's ID
   posts() {
     return validate({
       params: {

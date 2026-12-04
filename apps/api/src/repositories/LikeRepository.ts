@@ -5,12 +5,13 @@ import timestamp from '../database/timestamp.ts'
 export type LikeSummary = { likeCount: number; liked: boolean }
 
 class LikeRepository {
-  // Liking a post twice keeps the first like.
-  async like(postId: number, userId: number) {
+  // Liking a post twice keeps the first like. createdAt is only passed by
+  // tests that need likes at a given date.
+  async like(postId: number, userId: number, createdAt?: Date) {
     db.prepare('INSERT OR IGNORE INTO likes (post_id, user_id, created_at) VALUES (?, ?, ?)').run(
       postId,
       userId,
-      timestamp()
+      timestamp(createdAt)
     )
   }
 

@@ -64,6 +64,34 @@ class PostRepository {
     return this.pageWithOwners('user_id = :user', { user: userId }, page)
   }
 
+  // The posts userId likes, most recent like first, with their owners and
+  // when the like was made. Like pageWithOwners, it returns one post more
+  // than the page holds.
+  async likedBy(userId: number, page: Page) {
+    const conditions = ['likes.user_id = :user']
+    const params: Record<string, number | string> = { user: userId, limit: page.limit + 1 }
+
+    if (page.after) {
+      conditions.push('(likes.created_at < :createdAt OR (likes.created_at = :createdAt AND likes.post_id < :id))')
+      params.createdAt = page.after.createdAt
+      params.id = page.after.id
+    }
+
+    const rows = db
+      .prepare(
+        `SELECT posts.*, likes.created_at AS liked_at
+         FROM likes JOIN posts ON posts.id = likes.post_id
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY likes.created_at DESC, likes.post_id DESC
+         LIMIT :limit`
+      )
+      .all(params) as (PostRow & { liked_at: string })[]
+
+    const posts = await this.withOwners(rows)
+
+    return posts.map((post, index) => ({ ...post, likedAt: new Date(rows[index].liked_at) }))
+  }
+
   // The posts matching where, newest first, that come after page.after. It
   // returns one post more than the page holds, so the caller can tell whether
   // there's a next page (see paginate()).
