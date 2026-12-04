@@ -155,6 +155,16 @@ describe('Response contract', () => {
       ])
     })
 
+    it('GET /timeline', async () => {
+      const response = await send('GET', '/timeline')
+
+      assert.strictEqual(response.status, 200)
+      assertMatchesSpec('GET', '/timeline', response)
+      assert.deepStrictEqual(typed(response.body), [
+        postShape(post, { likeCount: 0, liked: false, owner: userShape(user) })
+      ])
+    })
+
     it('POST /posts', async () => {
       const response = await send('POST', '/posts', { text: 'New post' })
 

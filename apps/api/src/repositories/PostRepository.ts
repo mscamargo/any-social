@@ -44,8 +44,26 @@ class PostRepository {
 
   // Newest first. Each post comes with its owner, loaded in one extra query.
   async list() {
-    const posts = (db.prepare('SELECT * FROM posts ORDER BY created_at DESC').all() as PostRow[]).map(toPost)
+    return this.withOwners(db.prepare('SELECT * FROM posts ORDER BY created_at DESC').all() as PostRow[])
+  }
 
+  // The posts of userId and of the users it follows, newest first, with
+  // their owners.
+  async timeline(userId: number) {
+    const rows = db
+      .prepare(
+        `SELECT * FROM posts
+         WHERE user_id = :user
+            OR user_id IN (SELECT followee_id FROM follows WHERE follower_id = :user)
+         ORDER BY created_at DESC, id DESC`
+      )
+      .all({ user: userId }) as PostRow[]
+
+    return this.withOwners(rows)
+  }
+
+  private async withOwners(rows: PostRow[]) {
+    const posts = rows.map(toPost)
     const owners = await UserRepository.findByIds([...new Set(posts.map(({ userId }) => userId))])
     const ownersById = new Map(owners.map(owner => [owner.id, owner]))
 
