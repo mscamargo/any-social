@@ -67,6 +67,7 @@ All JSON response keys are camelCase:
 - Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts`, `GET /timeline` and `GET /users/:id/posts` add `likeCount`, `liked` and `owner`; `GET /posts/:id` adds `likeCount`, `liked`, `owner` and `comments`)
 - Timeline (`GET /timeline`): the posts of the logged-in user and of the users they follow, newest first
 - User posts (`GET /users/:id/posts`): the posts of one user, newest first, for their profile. `404` if the user doesn't exist
+- Pagination (`GET /posts`, `GET /timeline` and `GET /users/:id/posts`): a page holds 20 posts, or `?limit=` posts (1 to 100). When there are more, the `Link` header gives the URL of the next page, e.g. `</timeline?limit=20&cursor=…>; rel="next"`; the last page has no `Link` header. The cursor is opaque: follow the link instead of building it. An invalid `limit` or `cursor` is a `400`. The header is exposed to browsers through CORS
 - Like summary (`PUT` and `DELETE /posts/:post_id/like`): `likeCount`, the number of users who like the post, and `liked`, whether the logged-in user does
 - Follow summary (`PUT` and `DELETE /users/:id/follow`): `followerCount`, the number of users who follow the user, `followingCount`, the number of users they follow, and `following`, whether the logged-in user follows them. Users can't follow themselves (`403`)
 - Comment: `id`, `text`, `postId`, `userId`, `createdAt`, `updatedAt` (`GET /posts/:post_id/comments` adds `owner`)
