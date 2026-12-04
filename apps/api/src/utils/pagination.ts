@@ -5,8 +5,8 @@ import type { Request, Response } from './router.ts'
 export const DEFAULT_LIMIT = 20
 export const MAX_LIMIT = 100
 
-// Where a page of posts starts: after the post with this creation time and ID
-// (posts are ordered by created_at, then id, newest first)
+// Where a page starts: after the item with this time and ID (lists are
+// ordered by that time, then the ID, newest first)
 export type Cursor = { createdAt: string; id: number }
 
 export type Page = { limit: number; after?: Cursor }
@@ -60,12 +60,14 @@ export const parsePage = (request: Request): Page => {
 
 // Repositories fetch one row more than the page holds, to tell whether
 // there's a next page. This trims that row and, when there is one, points
-// the Link header at the next page (RFC 8288).
-export const paginate = <T extends { id: number; createdAt: Date }>(
+// the Link header at the next page (RFC 8288). cursorOf gives the time and
+// ID the list is ordered by; it defaults to the item's own.
+export const paginate = <T>(
   items: T[],
   page: Page,
   request: Request,
-  response: Response
+  response: Response,
+  cursorOf: (item: T) => { createdAt: Date; id: number } = item => item as { createdAt: Date; id: number }
 ) => {
   if (items.length <= page.limit) {
     return items
@@ -73,7 +75,7 @@ export const paginate = <T extends { id: number; createdAt: Date }>(
 
   const shown = items.slice(0, page.limit)
   const path = request.url.split('?')[0]
-  const query = new URLSearchParams({ limit: String(page.limit), cursor: encode(shown[shown.length - 1]) })
+  const query = new URLSearchParams({ limit: String(page.limit), cursor: encode(cursorOf(shown[shown.length - 1])) })
 
   response.setHeader('Link', `<${path}?${query}>; rel="next"`)
 
