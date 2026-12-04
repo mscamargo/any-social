@@ -64,8 +64,9 @@ The tests keep the spec honest: `apps/api/__tests__/integration/openapi.test.ts`
 All JSON response keys are camelCase:
 
 - User: `id`, `username`, `email`, `title`, `createdAt`, `updatedAt` (`POST /login` adds `token`; `GET /users/:id` adds `followerCount`, `followingCount` and `following`)
-- Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts` and `GET /timeline` add `likeCount`, `liked` and `owner`; `GET /posts/:id` adds `likeCount`, `liked`, `owner` and `comments`)
+- Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts`, `GET /timeline` and `GET /users/:id/posts` add `likeCount`, `liked` and `owner`; `GET /posts/:id` adds `likeCount`, `liked`, `owner` and `comments`)
 - Timeline (`GET /timeline`): the posts of the logged-in user and of the users they follow, newest first
+- User posts (`GET /users/:id/posts`): the posts of one user, newest first, for their profile. `404` if the user doesn't exist
 - Like summary (`PUT` and `DELETE /posts/:post_id/like`): `likeCount`, the number of users who like the post, and `liked`, whether the logged-in user does
 - Follow summary (`PUT` and `DELETE /users/:id/follow`): `followerCount`, the number of users who follow the user, `followingCount`, the number of users they follow, and `following`, whether the logged-in user follows them. Users can't follow themselves (`403`)
 - Comment: `id`, `text`, `postId`, `userId`, `createdAt`, `updatedAt` (`GET /posts/:post_id/comments` adds `owner`)

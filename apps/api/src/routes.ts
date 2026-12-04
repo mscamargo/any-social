@@ -38,6 +38,9 @@ routes.delete('/users/:id', UserValidator.delete(), UserController.destroy)
 routes.put('/users/:id/follow', FollowValidator.user(), FollowController.store)
 routes.delete('/users/:id/follow', FollowValidator.user(), FollowController.destroy)
 
+// A user's posts
+routes.get('/users/:id/posts', UserValidator.posts(), PostController.byUser)
+
 // Posts
 routes.get('/posts', PostController.index)
 routes.post('/posts', PostValidator.store(), PostController.store)
