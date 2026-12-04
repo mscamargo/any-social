@@ -50,6 +50,31 @@ class CommentRepository {
     return comments.map(comment => ({ ...comment, owner: ownersById.get(comment.userId) }))
   }
 
+  // The number of comments on each post, in one query. Posts without
+  // comments are in the map too, with 0.
+  async countByPosts(postIds: number[]) {
+    const counts = new Map<number, number>(postIds.map(id => [id, 0]))
+
+    if (postIds.length === 0) {
+      return counts
+    }
+
+    const rows = db
+      .prepare(
+        `SELECT post_id, COUNT(*) AS comment_count
+         FROM comments
+         WHERE post_id IN (SELECT value FROM json_each(?))
+         GROUP BY post_id`
+      )
+      .all(JSON.stringify(postIds)) as { post_id: number; comment_count: number }[]
+
+    for (const row of rows) {
+      counts.set(row.post_id, row.comment_count)
+    }
+
+    return counts
+  }
+
   async create({ text, postId, userId }: { text: string; postId: number; userId: number }) {
     const now = timestamp()
 

@@ -1,5 +1,6 @@
 import PostRepository, { type PostWithRelations } from '../repositories/PostRepository.ts'
 import LikeRepository from '../repositories/LikeRepository.ts'
+import CommentRepository from '../repositories/CommentRepository.ts'
 import * as PostSerializer from '../serializers/PostSerializer.ts'
 import NotFoundError from '../exceptions/NotFoundError.ts'
 import UserNotFoundError from '../exceptions/UserNotFoundError.ts'
@@ -35,8 +36,8 @@ class PostController {
     return PostController.respond(await PostRepository.byUser(user.id, page), page, request, response)
   }
 
-  // Answers with one page of posts, each with its like count and whether the
-  // logged-in user likes it
+  // Answers with one page of posts, each with its like count, whether the
+  // logged-in user likes it and its comment count
   private static async respond(
     rows: PostWithRelations[],
     page: Page,
@@ -45,12 +46,17 @@ class PostController {
   ) {
     const viewerId = request.auth.user.id
     const posts = paginate(rows, page, request, response)
-    const likes = await LikeRepository.summarize(
-      posts.map(({ id }) => id),
-      viewerId
-    )
+    const ids = posts.map(({ id }) => id)
+    const [likes, commentCounts] = await Promise.all([
+      LikeRepository.summarize(ids, viewerId),
+      CommentRepository.countByPosts(ids)
+    ])
 
-    return response.json(posts.map(post => PostSerializer.serialize({ ...post, ...likes.get(post.id) })))
+    return response.json(
+      posts.map(post =>
+        PostSerializer.serialize({ ...post, ...likes.get(post.id), commentCount: commentCounts.get(post.id) })
+      )
+    )
   }
 
   async store({ body, auth }: AuthenticatedRequest<PostBody>, response: Response) {
@@ -68,7 +74,9 @@ class PostController {
 
     const likes = await LikeRepository.summarize([post.id], auth.user.id)
 
-    return response.json(PostSerializer.serialize({ ...post, ...likes.get(post.id) }))
+    return response.json(
+      PostSerializer.serialize({ ...post, ...likes.get(post.id), commentCount: post.comments.length })
+    )
   }
 
   async update({ params, body, auth }: AuthenticatedRequest<PostBody>, response: Response) {

@@ -151,7 +151,7 @@ describe('Response contract', () => {
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('GET', '/posts', response)
       assert.deepStrictEqual(typed(response.body), [
-        postShape(post, { likeCount: 0, liked: false, owner: userShape(user) })
+        postShape(post, { likeCount: 0, liked: false, commentCount: 1, owner: userShape(user) })
       ])
     })
 
@@ -161,7 +161,7 @@ describe('Response contract', () => {
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('GET', '/users/{id}/posts', response)
       assert.deepStrictEqual(typed(response.body), [
-        postShape(post, { likeCount: 0, liked: false, owner: userShape(user) })
+        postShape(post, { likeCount: 0, liked: false, commentCount: 1, owner: userShape(user) })
       ])
     })
 
@@ -171,7 +171,7 @@ describe('Response contract', () => {
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('GET', '/timeline', response)
       assert.deepStrictEqual(typed(response.body), [
-        postShape(post, { likeCount: 0, liked: false, owner: userShape(user) })
+        postShape(post, { likeCount: 0, liked: false, commentCount: 1, owner: userShape(user) })
       ])
     })
 
@@ -197,6 +197,7 @@ describe('Response contract', () => {
         postShape(post, {
           likeCount: 0,
           liked: false,
+          commentCount: 1,
           owner: userShape(user),
           comments: [commentShape(comment)]
         })
