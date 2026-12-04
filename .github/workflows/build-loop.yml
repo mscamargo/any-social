@@ -130,7 +130,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: --model claude-opus-5-5 --effort medium
+          claude_args: --model claude-opus-5-5 --effort medium --thinking-display summarized
           # Lets Claude read the logs of failed checks
           additional_permissions: |
             actions: read
@@ -163,3 +163,32 @@ jobs:
             gh api graphql --silent -f id="$id" -f query='
               mutation($id: ID!) { addReaction(input: { subjectId: $id, content: EYES }) { clientMutationId } }'
           done
+
+      # Encrypted because the repository is public. Read transcripts with
+      # .github/scripts/transcript.
+      - name: Encrypt the transcript
+        if: ${{ !cancelled() && steps.choose.outputs.task }}
+        env:
+          CERTIFICATE: |
+            -----BEGIN CERTIFICATE-----
+            MIIBmjCCAT+gAwIBAgIUK+fEgPxLl57mbNbFcp2quBZGtVYwCgYIKoZIzj0EAwIw
+            ITEfMB0GA1UEAwwWYnVpbGQtbG9vcCB0cmFuc2NyaXB0czAgFw0yNjEyMDQwMjU5
+            MzNaGA8yMTI2MTExMDAyNTkzM1owITEfMB0GA1UEAwwWYnVpbGQtbG9vcCB0cmFu
+            c2NyaXB0czBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABB/Vas3CqxN1DZ35jvih
+            JqkX9LZo+naKCn9RafWKC7cnyPa3Q1Ylo85zGq8IfoMMRqYhsgW+NZH+sLohM6KU
+            RvWjUzBRMB0GA1UdDgQWBBTr+3HL3eC9X7hzhGouyvvjBc/NPzAfBgNVHSMEGDAW
+            gBTr+3HL3eC9X7hzhGouyvvjBc/NPzAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49
+            BAMCA0kAMEYCIQD7wgy7yxZg/wrBrEWstOGcPS3rSm0wg13fsPDkODku3AIhAKDj
+            NvdEbyhwF1bRqOTWhSkCfm2eybhnwUwmR8FSxfIE
+            -----END CERTIFICATE-----
+        run: |
+          echo "$CERTIFICATE" > "$RUNNER_TEMP/transcripts.pem"
+          find ~/.claude/projects -name '*.jsonl' -exec cat {} + | gzip |
+            openssl cms -encrypt -binary -aes-256-cbc -outform DER -out "$RUNNER_TEMP/transcript.enc" "$RUNNER_TEMP/transcripts.pem"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.choose.outputs.task }}
+        with:
+          name: transcript
+          path: ${{ runner.temp }}/transcript.enc
+          retention-days: 14
