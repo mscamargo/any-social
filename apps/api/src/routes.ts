@@ -5,11 +5,13 @@ import authMiddleware from './middlewares/auth.ts'
 import UserValidator from './validators/UserValidator.ts'
 import PostValidator from './validators/PostValidator.ts'
 import CommentValidator from './validators/CommentValidator.ts'
+import LikeValidator from './validators/LikeValidator.ts'
 
 import AuthenticationController from './controllers/AuthenticationController.ts'
 import UserController from './controllers/UserController.ts'
 import PostController from './controllers/PostController.ts'
 import CommentController from './controllers/CommentController.ts'
+import LikeController from './controllers/LikeController.ts'
 
 const routes = new Router()
 
@@ -44,5 +46,9 @@ routes.post('/posts/:post_id/comments', CommentValidator.store(), CommentControl
 
 routes.put('/posts/:post_id/comments/:id', CommentValidator.update(), CommentController.update)
 routes.delete('/posts/:post_id/comments/:id', CommentValidator.delete(), CommentController.destroy)
+
+// Likes
+routes.put('/posts/:post_id/like', LikeValidator.post(), LikeController.store)
+routes.delete('/posts/:post_id/like', LikeValidator.post(), LikeController.destroy)
 
 export default routes

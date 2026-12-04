@@ -1,5 +1,5 @@
 # any-social
-Simple RESTful API similar to Twitter
+Simple RESTful API similar to Twitter: users write posts, comment on them and like them
 
 ## Repository layout
 This is a monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces) and [Turborepo](https://turborepo.com/):
@@ -64,7 +64,8 @@ The tests keep the spec honest: `apps/api/__tests__/integration/openapi.test.ts`
 All JSON response keys are camelCase:
 
 - User: `id`, `username`, `email`, `title`, `createdAt`, `updatedAt` (`POST /login` adds `token`)
-- Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts` adds `owner`; `GET /posts/:id` adds `owner` and `comments`)
+- Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts` adds `likeCount`, `liked` and `owner`; `GET /posts/:id` adds `likeCount`, `liked`, `owner` and `comments`)
+- Like summary (`PUT` and `DELETE /posts/:post_id/like`): `likeCount`, the number of users who like the post, and `liked`, whether the logged-in user does
 - Comment: `id`, `text`, `postId`, `userId`, `createdAt`, `updatedAt` (`GET /posts/:post_id/comments` adds `owner`)
 
 IDs are always numbers. URL parameters such as `:post_id` are unchanged.

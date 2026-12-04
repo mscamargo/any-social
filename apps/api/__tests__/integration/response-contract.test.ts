@@ -145,7 +145,9 @@ describe('Response contract', () => {
 
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('GET', '/posts', response)
-      assert.deepStrictEqual(typed(response.body), [postShape(post, { owner: userShape(user) })])
+      assert.deepStrictEqual(typed(response.body), [
+        postShape(post, { likeCount: 0, liked: false, owner: userShape(user) })
+      ])
     })
 
     it('POST /posts', async () => {
@@ -168,6 +170,8 @@ describe('Response contract', () => {
       assert.deepStrictEqual(
         typed(response.body),
         postShape(post, {
+          likeCount: 0,
+          liked: false,
           owner: userShape(user),
           comments: [commentShape(comment)]
         })
@@ -211,6 +215,23 @@ describe('Response contract', () => {
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('PUT', '/posts/{post_id}/comments/{id}', response)
       assert.deepStrictEqual(typed(response.body), commentShape(comment, { text: 'Edited comment' }))
+    })
+  })
+  describe('likes', () => {
+    it('PUT /posts/:post_id/like', async () => {
+      const response = await send('PUT', `/posts/${post.id}/like`)
+
+      assert.strictEqual(response.status, 200)
+      assertMatchesSpec('PUT', '/posts/{post_id}/like', response)
+      assert.deepStrictEqual(response.body, { likeCount: 1, liked: true })
+    })
+
+    it('DELETE /posts/:post_id/like', async () => {
+      const response = await send('DELETE', `/posts/${post.id}/like`)
+
+      assert.strictEqual(response.status, 200)
+      assertMatchesSpec('DELETE', '/posts/{post_id}/like', response)
+      assert.deepStrictEqual(response.body, { likeCount: 0, liked: false })
     })
   })
 })
