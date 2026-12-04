@@ -42,6 +42,9 @@ routes.delete('/users/:id/follow', FollowValidator.user(), FollowController.dest
 routes.get('/posts', PostController.index)
 routes.post('/posts', PostValidator.store(), PostController.store)
 
+// Timeline
+routes.get('/timeline', PostController.timeline)
+
 routes.get('/posts/:id', PostController.show)
 routes.put('/posts/:id', PostValidator.update(), PostController.update)
 routes.delete('/posts/:id', PostValidator.delete(), PostController.destroy)

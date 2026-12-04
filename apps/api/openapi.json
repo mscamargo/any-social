@@ -21,7 +21,8 @@
     { "name": "Posts" },
     { "name": "Comments" },
     { "name": "Likes" },
-    { "name": "Follows" }
+    { "name": "Follows" },
+    { "name": "Timeline" }
   ],
   "security": [{ "bearerAuth": [] }],
   "paths": {
@@ -309,6 +310,28 @@
             }
           },
           "400": { "$ref": "#/components/responses/ValidationFailed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/timeline": {
+      "get": {
+        "tags": ["Timeline"],
+        "summary": "Get the home timeline",
+        "description": "Returns the posts of the logged-in user and of the users they follow, with their owners, newest first.",
+        "operationId": "getTimeline",
+        "responses": {
+          "200": {
+            "description": "The posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/PostWithOwner" }
+                }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       }

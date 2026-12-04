@@ -1,4 +1,4 @@
-import PostRepository from '../repositories/PostRepository.ts'
+import PostRepository, { type PostWithRelations } from '../repositories/PostRepository.ts'
 import LikeRepository from '../repositories/LikeRepository.ts'
 import * as PostSerializer from '../serializers/PostSerializer.ts'
 import NotFoundError from '../exceptions/NotFoundError.ts'
@@ -8,10 +8,18 @@ import type { PostBody } from '../validators/PostValidator.ts'
 
 class PostController {
   async index({ auth }: AuthenticatedRequest, response: Response) {
-    const posts = await PostRepository.list()
+    return PostController.withLikes(await PostRepository.list(), auth.user.id, response)
+  }
+
+  // The posts of the logged-in user and of the users they follow
+  async timeline({ auth }: AuthenticatedRequest, response: Response) {
+    return PostController.withLikes(await PostRepository.timeline(auth.user.id), auth.user.id, response)
+  }
+
+  private static async withLikes(posts: PostWithRelations[], viewerId: number, response: Response) {
     const likes = await LikeRepository.summarize(
       posts.map(({ id }) => id),
-      auth.user.id
+      viewerId
     )
 
     return response.json(posts.map(post => PostSerializer.serialize({ ...post, ...likes.get(post.id) })))
