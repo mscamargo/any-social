@@ -83,6 +83,47 @@ describe('Posts Resource', () => {
     })
   })
 
+  describe('text length', () => {
+    it('should be able to create a post with 280 characters', async () => {
+      const user = await createUser()
+
+      const token = jwt.generate(user)
+
+      const text = 'a'.repeat(280)
+      const response = await request('POST', '/posts', { token, body: { text } })
+
+      assert.strictEqual(response.status, 201)
+      assert.strictEqual(response.body.text, text)
+    })
+
+    it('should not be able to create a post with more than 280 characters', async () => {
+      const user = await createUser()
+
+      const token = jwt.generate(user)
+
+      const response = await request('POST', '/posts', { token, body: { text: 'a'.repeat(281) } })
+
+      assert.strictEqual(response.status, 400)
+      assert.deepStrictEqual(response.body, {
+        errors: [{ messages: ['"text" length must be less than or equal to 280 characters long'], field: 'text' }]
+      })
+    })
+
+    it('should be able to update a post to 280 characters but not more', async () => {
+      const user = await createUser()
+      const post = await createPost({ userId: user.id })
+
+      const token = jwt.generate(user)
+
+      const longest = await request('PUT', `/posts/${post.id}`, { token, body: { text: 'b'.repeat(280) } })
+      assert.strictEqual(longest.status, 200)
+      assert.strictEqual(longest.body.text, 'b'.repeat(280))
+
+      const tooLong = await request('PUT', `/posts/${post.id}`, { token, body: { text: 'c'.repeat(281) } })
+      assert.strictEqual(tooLong.status, 400)
+    })
+  })
+
   describe('GET /posts/:id', () => {
     it('should not be able to view a nonexistent post', async () => {
       const user = await createUser()

@@ -99,7 +99,20 @@ describe('Comments Resource', () => {
       })
     })
 
-    it('should not be able to comment with more than 140 characters', async () => {
+    it('should be able to comment with 280 characters', async () => {
+      const user = await createUser()
+      const post = await createPost({ userId: user.id })
+
+      const token = jwt.generate(user)
+
+      const text = 'a'.repeat(280)
+      const response = await request('POST', `/posts/${post.id}/comments`, { token, body: { text } })
+
+      assert.strictEqual(response.status, 201)
+      assert.strictEqual(response.body.text, text)
+    })
+
+    it('should not be able to comment with more than 280 characters', async () => {
       const user = await createUser()
       const post = await createPost({ userId: user.id })
 
@@ -107,12 +120,12 @@ describe('Comments Resource', () => {
 
       const response = await request('POST', `/posts/${post.id}/comments`, {
         token,
-        body: { text: 'a'.repeat(141) }
+        body: { text: 'a'.repeat(281) }
       })
 
       assert.strictEqual(response.status, 400)
       assert.deepStrictEqual(response.body, {
-        errors: [{ messages: ['"text" length must be less than or equal to 140 characters long'], field: 'text' }]
+        errors: [{ messages: ['"text" length must be less than or equal to 280 characters long'], field: 'text' }]
       })
     })
   })

@@ -7,7 +7,7 @@ class PostValidator {
   store() {
     return validate({
       body: {
-        text: { type: 'string', required: true, min: 2, max: 140 }
+        text: { type: 'string', required: true, min: 2, max: 280 }
       }
     })
   }
@@ -18,7 +18,7 @@ class PostValidator {
         id: { type: 'number', required: true }
       },
       body: {
-        text: { type: 'string', required: true, min: 2, max: 140 }
+        text: { type: 'string', required: true, min: 2, max: 280 }
       }
     })
   }
