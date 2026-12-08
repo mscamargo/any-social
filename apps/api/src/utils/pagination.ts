@@ -74,10 +74,14 @@ export const paginate = <T>(
   }
 
   const shown = items.slice(0, page.limit)
-  const path = request.url.split('?')[0]
-  const query = new URLSearchParams({ limit: String(page.limit), cursor: encode(cursorOf(shown[shown.length - 1])) })
+  // The next page keeps the request's other parameters, such as a search
+  const url = new URL(request.url, 'http://localhost')
+  url.searchParams.delete('limit')
+  url.searchParams.delete('cursor')
+  url.searchParams.append('limit', String(page.limit))
+  url.searchParams.append('cursor', encode(cursorOf(shown[shown.length - 1])))
 
-  response.setHeader('Link', `<${path}?${query}>; rel="next"`)
+  response.setHeader('Link', `<${url.pathname}${url.search}>; rel="next"`)
 
   return shown
 }

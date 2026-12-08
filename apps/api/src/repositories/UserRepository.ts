@@ -3,6 +3,7 @@ import db from '../database/connection.ts'
 import timestamp from '../database/timestamp.ts'
 import { hash } from '../utils/password.ts'
 import UniqueConstraintError from '../exceptions/UniqueConstraintError.ts'
+import type { Page } from '../utils/pagination.ts'
 
 const UNIQUE_MESSAGES: Record<string, string> = {
   username: 'Username is already in use',
@@ -80,8 +81,30 @@ class UserRepository {
     return rows.map(toUser)
   }
 
-  async list() {
-    const rows = db.prepare('SELECT * FROM users ORDER BY id').all() as UserRow[]
+  // The users whose username contains search (ignoring case, for ASCII
+  // letters), or every user without one, newest first, one page at a time.
+  // It returns one user more than the page holds, so the caller can tell
+  // whether there's a next page (see paginate()).
+  async list(page: Page, search?: string) {
+    const conditions: string[] = []
+    const params: Record<string, number | string> = { limit: page.limit + 1 }
+
+    if (search) {
+      // % and _ are wildcards in LIKE, so they're escaped to match as typed
+      conditions.push("username LIKE :pattern ESCAPE '\\'")
+      params.pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`
+    }
+
+    if (page.after) {
+      conditions.push('(created_at < :createdAt OR (created_at = :createdAt AND id < :id))')
+      params.createdAt = page.after.createdAt
+      params.id = page.after.id
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+    const rows = db
+      .prepare(`SELECT * FROM users ${where} ORDER BY created_at DESC, id DESC LIMIT :limit`)
+      .all(params) as UserRow[]
 
     return rows.map(toUser)
   }

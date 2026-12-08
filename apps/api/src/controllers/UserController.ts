@@ -4,13 +4,22 @@ import * as UserSerializer from '../serializers/UserSerializer.ts'
 import UserNotFoundError from '../exceptions/UserNotFoundError.ts'
 import ForbiddenError from '../exceptions/ForbiddenError.ts'
 import type { AuthenticatedRequest, Request, Response } from '../utils/router.ts'
+import { parsePage, paginate } from '../utils/pagination.ts'
 import type { StoreUserBody, UpdateUserBody } from '../validators/UserValidator.ts'
 
 class UserController {
-  async index(_: Request, response: Response) {
-    const users = await UserRepository.list()
+  // One page of users, newest first, each with whether the logged-in user
+  // follows them. ?q= keeps the users whose username contains it.
+  async index(request: AuthenticatedRequest, response: Response) {
+    const page = parsePage(request)
+    const search = new URL(request.url, 'http://localhost').searchParams.get('q')?.trim()
+    const users = paginate(await UserRepository.list(page, search), page, request, response)
+    const followed = await FollowRepository.followedAmong(
+      request.auth.user.id,
+      users.map(user => user.id)
+    )
 
-    return response.json(users.map(UserSerializer.serialize))
+    return response.json(users.map(user => ({ ...UserSerializer.serialize(user), following: followed.has(user.id) })))
   }
 
   async store({ body }: Request<StoreUserBody>, response: Response) {
