@@ -71,6 +71,7 @@ All JSON response keys are camelCase:
 - Followers (`GET /users/:id/followers`) and followees (`GET /users/:id/following`): the users who follow the user, or whom the user follows, most recent follow first. `following` says whether the logged-in user follows each of them. `404` if the user doesn't exist
 - Pagination (`GET /posts`, `GET /timeline`, `GET /users/:id/posts`, `GET /users/:id/likes`, `GET /users/:id/followers` and `GET /users/:id/following`): a page holds 20 items, or `?limit=` items (1 to 100). When there are more, the `Link` header gives the URL of the next page, e.g. `</timeline?limit=20&cursor=…>; rel="next"`; the last page has no `Link` header. The cursor is opaque: follow the link instead of building it. An invalid `limit` or `cursor` is a `400`. The header is exposed to browsers through CORS
 - Comment count: `commentCount`, the number of comments on the post
+- Text length: the `text` of a post or a comment is 2 to 280 characters long. A longer one is a `400`
 - Like summary (`PUT` and `DELETE /posts/:post_id/like`): `likeCount`, the number of users who like the post, and `liked`, whether the logged-in user does
 - Follow summary (`PUT` and `DELETE /users/:id/follow`): `followerCount`, the number of users who follow the user, `followingCount`, the number of users they follow, and `following`, whether the logged-in user follows them. Users can't follow themselves (`403`)
 - Comment: `id`, `text`, `postId`, `userId`, `createdAt`, `updatedAt` (`GET /posts/:post_id/comments` adds `owner`)
