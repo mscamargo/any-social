@@ -120,7 +120,7 @@ describe('Response contract', () => {
 
       assert.strictEqual(response.status, 200)
       assertMatchesSpec('GET', '/users', response)
-      assert.deepStrictEqual(typed(response.body), [userShape(user)])
+      assert.deepStrictEqual(typed(response.body), [{ ...userShape(user), following: false }])
     })
 
     it('GET /users/:id', async () => {

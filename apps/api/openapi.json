@@ -65,21 +65,33 @@
     "/users": {
       "get": {
         "tags": ["Users"],
-        "summary": "List users",
-        "description": "Returns every user, by ID.",
+        "summary": "List and search users",
+        "description": "Returns the users, newest first, one page at a time. With `q`, only the users whose username contains it, ignoring case. Each says whether the logged-in user follows them.",
         "operationId": "listUsers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text the username must contain, ignoring case, e.g. `jan` finds `jane` and `Janet`. Leave it out or empty for every user",
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/limit" },
+          { "$ref": "#/components/parameters/cursor" }
+        ],
         "responses": {
           "200": {
             "description": "The users",
+            "headers": { "Link": { "$ref": "#/components/headers/Link" } },
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/User" }
+                  "items": { "$ref": "#/components/schemas/UserWithFollowing" }
                 }
               }
             }
           },
+          "400": { "$ref": "#/components/responses/InvalidPage" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       },
