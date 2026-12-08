@@ -63,13 +63,14 @@ The tests keep the spec honest: `apps/api/__tests__/integration/openapi.test.ts`
 ### Response format
 All JSON response keys are camelCase:
 
-- User: `id`, `username`, `email`, `title`, `createdAt`, `updatedAt` (`POST /login` adds `token`; `GET /users/:id` adds `followerCount`, `followingCount` and `following`; `GET /users/:id/followers` and `GET /users/:id/following` add `following`)
+- User: `id`, `username`, `email`, `title`, `createdAt`, `updatedAt` (`POST /login` adds `token`; `GET /users` adds `following`; `GET /users/:id` adds `followerCount`, `followingCount` and `following`; `GET /users/:id/followers` and `GET /users/:id/following` add `following`)
 - Post: `id`, `text`, `userId`, `createdAt`, `updatedAt` (`GET /posts`, `GET /timeline`, `GET /users/:id/posts` and `GET /users/:id/likes` add `likeCount`, `liked`, `commentCount` and `owner`; `GET /posts/:id` adds `likeCount`, `liked`, `commentCount`, `owner` and `comments`)
+- Users (`GET /users`): every user, newest first. `?q=` keeps the users whose username contains it, ignoring case (e.g. `?q=jan` finds `jane` and `Janet`), to search for people to follow. `following` says whether the logged-in user follows each of them
 - Timeline (`GET /timeline`): the posts of the logged-in user and of the users they follow, newest first
 - User posts (`GET /users/:id/posts`): the posts of one user, newest first, for their profile. `404` if the user doesn't exist
 - User likes (`GET /users/:id/likes`): the posts the user likes, most recent like first, for the Likes tab of their profile. `404` if the user doesn't exist
 - Followers (`GET /users/:id/followers`) and followees (`GET /users/:id/following`): the users who follow the user, or whom the user follows, most recent follow first. `following` says whether the logged-in user follows each of them. `404` if the user doesn't exist
-- Pagination (`GET /posts`, `GET /timeline`, `GET /users/:id/posts`, `GET /users/:id/likes`, `GET /users/:id/followers` and `GET /users/:id/following`): a page holds 20 items, or `?limit=` items (1 to 100). When there are more, the `Link` header gives the URL of the next page, e.g. `</timeline?limit=20&cursor=…>; rel="next"`; the last page has no `Link` header. The cursor is opaque: follow the link instead of building it. An invalid `limit` or `cursor` is a `400`. The header is exposed to browsers through CORS
+- Pagination (`GET /users`, `GET /posts`, `GET /timeline`, `GET /users/:id/posts`, `GET /users/:id/likes`, `GET /users/:id/followers` and `GET /users/:id/following`): a page holds 20 items, or `?limit=` items (1 to 100). When there are more, the `Link` header gives the URL of the next page, e.g. `</timeline?limit=20&cursor=…>; rel="next"`, keeping other parameters such as `q`; the last page has no `Link` header. The cursor is opaque: follow the link instead of building it. An invalid `limit` or `cursor` is a `400`. The header is exposed to browsers through CORS
 - Comment count: `commentCount`, the number of comments on the post
 - Text length: the `text` of a post or a comment is 2 to 280 characters long. A longer one is a `400`
 - Like summary (`PUT` and `DELETE /posts/:post_id/like`): `likeCount`, the number of users who like the post, and `liked`, whether the logged-in user does
